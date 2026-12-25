@@ -1,31 +1,52 @@
-# ArgTypeWitness
+<div align="center">
+
+<img src="assets/banner.svg" alt="ArgTypeWitness · Find value or type loss during JSON tool-argument round trips." width="100%">
 
 **Find value or type loss during JSON tool-argument round trips.**
 
-![Actual fixture results](assets/demo.svg)
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
-[中文说明](README.zh-CN.md) · [Input examples](examples/) · [Tests](tests/) · [License](LICENSE)
+**English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/ArgTypeWitness/actions/workflows/ci.yml)
 
-## Why
+[Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
-Compare before/after values recursively at JSON Pointer paths. Distinguish booleans, integers, floats and strings (including 1 vs true), array order, absent versus null, and report types and canonical digests without argument bodies.
+</div>
+
+## Why ArgTypeWitness?
+
+- A boolean becomes an integer.
+- A missing key masquerades as null.
+- An array changes order during a round trip.
+
+<img src="assets/concept.svg" alt="Compare clean and flagged examples · changed_paths" width="100%">
 
 ## Quick start
 
-Python 3.11+, no runtime dependencies, GPU, API keys, or network calls.
+Run the script directly from the checkout with **Python 3.11+**. The runtime uses only the standard library.
 
 ```bash
+python argtypewitness.py examples/clean.json
 python -m pip install .
-argtypewitness examples/clean.json
-argtypewitness examples/flagged.json --json
+argtypewitness examples/clean.json --json
 ```
 
-Or run without installing: `python argtypewitness.py examples/clean.json`.
+The next command intentionally exits with code 1. Inspect the report to see why the example needs review.
 
-## Input contract
+```bash
+argtypewitness examples/flagged.json
+```
 
-roundtrips [{id,before,after}] each valid JSON values. Exact lexical numeric representation is not preserved beyond Python's JSON number decoding. Maximum compare depth 80. See [clean](examples/clean.json) and [flagged](examples/flagged.json).
-The analysis API returns a JSON-serializable report with `schema_version`, `ok`, `summary`, and `details`.
+<img src="assets/demo.svg" alt="ArgTypeWitness terminal output for both fixtures, exit codes 0 and 1" width="100%">
+
+## How it works
+
+Compare before/after values recursively at JSON Pointer paths. Distinguish booleans, integers, floats and strings (including 1 vs true), array order, absent versus null, and report types and canonical digests without argument bodies.
+
+## Integration
+
+### A single change that triggers review
+
+Modify the passing example in memory. The original file stays intact.
 
 ```python
 import json
@@ -33,46 +54,88 @@ from pathlib import Path
 from argtypewitness import analyze
 
 path = Path("examples/clean.json")
-result = analyze(json.loads(path.read_text(encoding="utf-8")), path.parent)
-print(result["summary"])
+payload = json.loads(path.read_text(encoding="utf-8"))
+assert analyze(payload, path.parent)["ok"]
+payload["roundtrips"][0]["after"]["qty"] = "1"
+report = analyze(payload, path.parent)
+assert not report["ok"]
+print(report["summary"])
 ```
 
-## Real outputs (synthetic inputs)
+Expected summary
 
-### Clean fixture
-
-```text
-roundtrips: 1
-changed_paths: 0
-exit: 0
-```
-### Flagged fixture
-
-```text
-roundtrips: 1
-changed_paths: 3
-exit: 1
+```json
+{
+  "roundtrips": 1,
+  "changed_paths": 1
+}
 ```
 
+### CI check
 
-Exit codes: **0** means policy passed, **1** means valid input flagged a policy failure, **2** means invalid input.
-Use `--json` for automation; reports are also committed in `examples/`.
-
-## Limits
-
-Not a cryptographic privacy guarantee: digests of small-domain values can be guessed. Do not use secret arguments. Does not infer acceptable conversions.
-
-## Development
+After installation, use a passing fixture for the job and save the JSON for inspection. Replace the path with your input to enforce the same check.
 
 ```bash
-python -m unittest discover -s tests -v
-python -m pip install build
-python -m build
+argtypewitness examples/clean.json --json > report.json
 ```
 
-The workflow tests Linux, Windows, and macOS after installing a built wheel. See [CONTRIBUTING](CONTRIBUTING.md).
-No remote services or physical devices are required. Licensed 0BSD.
+## Input and output
+
+roundtrips [{id,before,after}] each valid JSON values. Exact lexical numeric representation is not preserved beyond Python's JSON number decoding. Maximum compare depth 80.
+
+The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
+
+| Input field | clean | flagged |
+| --- | --- | --- |
+| `roundtrips` | array (1) | array (1) |
+
+The report contains `schema_version`, a boolean `ok`, measures in `summary` and supporting evidence in `details`.
+
+| Summary field | clean | flagged |
+| --- | --- | --- |
+| `roundtrips` | `1` | `1` |
+| `changed_paths` | `0` | `3` |
+
+[clean.report.json](examples/clean.report.json) · [flagged.report.json](examples/flagged.report.json)
+
+## CLI reference
+
+```text
+argtypewitness [-h] [--version] [--json] input
+```
+
+Use `--json` for structured output, `--version` for the installed version and `-h` for help.
+
+| Exit | Meaning |
+| ---: | --- |
+| 0 | The input passed the configured check. |
+| 1 | A valid input needs review. Inspect `details`. |
+| 2 | Usage or input error. Read stderr before retrying. |
+
+## Scope and limits
+
+Not a cryptographic privacy guarantee: digests of small-domain values can be guessed. Do not use secret arguments. Does not infer acceptable conversions.
 
 ## Related work
 
 Path escaping follows [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html). This tool compares typed round-trip values, not general JSON Patch application.
+
+## Development
+
+The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
+
+```bash
+python -m pip install build "ruff==0.17.8"
+ruff check .
+ruff format --check .
+python -m build
+python -m pip install dist/*.whl
+python -m unittest discover -s tests -v
+python tools/check_release.py
+```
+
+[Tests](tests/) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+[Zero-Clause BSD (0BSD)](LICENSE)
