@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "summary": {
+    "roundtrips": 1,
+    "changed_paths": 0
+  },
+  "details": {
+    "roundtrips": [
+      {
+        "id": "x",
+        "before_digest": "6c685156e3fc510ff4394ec14897f1d1a5e1111a23477ff03bbefa153cacac53",
+        "after_digest": "6c685156e3fc510ff4394ec14897f1d1a5e1111a23477ff03bbefa153cacac53",
+        "changes": []
+      }
+    ]
+  }
+}

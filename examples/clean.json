@@ -1,0 +1,23 @@
+{
+  "roundtrips": [
+    {
+      "id": "x",
+      "before": {
+        "qty": 1,
+        "note": null,
+        "list": [
+          true,
+          "x"
+        ]
+      },
+      "after": {
+        "list": [
+          true,
+          "x"
+        ],
+        "note": null,
+        "qty": 1
+      }
+    }
+  ]
+}
