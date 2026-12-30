@@ -58,7 +58,7 @@ argtypewitness examples/flagged.json
 
 ## 工作原理
 
-roundtrips 每项包含 id、before 和 after。递归比较类型和值，用 JSON Pointer 定位差异，最大深度 80。数字按解码后的值比较。
+递归比较解码后的值，按数组下标和对象键定位差异。`true`、`1`、`1.0` 和 `"1"` 的类型各不相同，字段缺失也与 `null` 有区别。每条记录给出差异路径、类型和规范化摘要，不回显参数正文。
 
 ## 集成示例
 
@@ -99,7 +99,7 @@ argtypewitness examples/clean.json --json > report.json
 
 ## 输入与输出
 
-输入为 UTF-8 JSON 对象。各字段的约束见上方工作原理。
+`roundtrips` 为非空列表，每项含唯一非空字符串 `id` 及 JSON 值 `before` 和 `after`。深度上限为 80，未匹配的分支也须通过检查。JSON 解码后可能无法还原数字的原始写法。
 
 下表列出 [clean.json](examples/clean.json) 和 [flagged.json](examples/flagged.json) 的字段。括号内为集合大小，横线表示该样例未提供此字段。
 
@@ -132,7 +132,11 @@ argtypewitness [-h] [--version] [--json] input
 
 ## 适用范围与限制
 
-请先去掉敏感参数。
+比较前请去掉敏感参数。取值范围很小时，可以通过比对摘要猜出原值。哪些类型转换可以接受，需由调用方判断。
+
+## 相关规范
+
+路径按 [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html) 转义。键名中的 `~` 写作 `~0`，`/` 写作 `~1`。工具报告往返过程中的类型和值差异，不执行 JSON Patch 操作。
 
 ## 开发验证
 

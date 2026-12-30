@@ -58,7 +58,7 @@ argtypewitness examples/flagged.json
 
 ## How it works
 
-Compare before/after values recursively at JSON Pointer paths. Distinguish booleans, integers, floats and strings (including 1 vs true), array order, absent versus null, and report types and canonical digests without argument bodies.
+Compare decoded values recursively, tracking array positions and object keys. The values `true`, `1`, `1.0` and `"1"` have different types. A missing field also differs from `null`. Each record reports changed paths, types and canonical digests without reproducing argument bodies.
 
 ## Integration
 
@@ -99,7 +99,7 @@ argtypewitness examples/clean.json --json > report.json
 
 ## Input and output
 
-roundtrips [{id,before,after}] each valid JSON values. Exact lexical numeric representation is not preserved beyond Python's JSON number decoding. Maximum compare depth 80.
+Provide a nonempty `roundtrips` list. Each item needs a unique nonempty string `id` and JSON values `before` and `after`. The depth limit is 80, including unmatched branches. Numeric spelling can be lost during JSON decoding.
 
 The table describes [clean.json](examples/clean.json) and [flagged.json](examples/flagged.json). Counts in parentheses give collection sizes. A dash marks an omitted field.
 
@@ -132,11 +132,11 @@ Use `--json` for structured output, `--version` for the installed version and `-
 
 ## Scope and limits
 
-Not a cryptographic privacy guarantee: digests of small-domain values can be guessed. Do not use secret arguments. Does not infer acceptable conversions.
+Remove secrets before comparing. Values drawn from small sets can be guessed by comparing digests. The caller decides which conversions are acceptable.
 
 ## Related work
 
-Path escaping follows [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html). This tool compares typed round-trip values, not general JSON Patch application.
+Paths use [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html) escaping. In a key, `~` becomes `~0` and `/` becomes `~1`. The comparison reports typed differences without applying JSON Patch operations.
 
 ## Development
 
