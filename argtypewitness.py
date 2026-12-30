@@ -1,4 +1,4 @@
-"""Local-first project analysis and CLI."""
+"""Find value or type loss during JSON tool-argument round trips."""
 
 from __future__ import annotations
 
@@ -50,6 +50,45 @@ def _constant(value):
 
 PROJECT = "ArgTypeWitness"
 TAGLINE = "Find value or type loss during JSON tool-argument round trips."
+
+
+def _validate_json(value, depth=0):
+    """Validate even unmatched subtrees, which the diff only records at the root."""
+    if depth > 80:
+        raise ValueError("depth limit")
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError("argument keys must be strings")
+            _validate_json(item, depth + 1)
+    elif isinstance(value, list):
+        for item in value:
+            _validate_json(item, depth + 1)
+    elif isinstance(value, float):
+        num(value)
+    elif value is not None and not isinstance(value, (str, int, bool)):
+        raise ValueError("not JSON")
+
+
+def _arguments(record):
+    sides = record.get("json_text", [])
+    if (
+        not isinstance(sides, list)
+        or any(x not in ("before", "after") for x in sides)
+        or len(set(sides)) != len(sides)
+    ):
+        raise ValueError("json_text must list unique before/after sides")
+    for side in ("before", "after"):
+        value = record[side]
+        if side in sides:
+            if not isinstance(value, str):
+                raise ValueError(f"{side} must be JSON text")
+            try:
+                value = json.loads(value, object_pairs_hook=_object, parse_constant=_constant)
+            except (ValueError, RecursionError) as exc:
+                raise ValueError(f"invalid JSON text in {side}: {exc}") from exc
+        _validate_json(value)
+        yield value
 
 
 def analyze(data, base_dir):
@@ -109,13 +148,14 @@ def analyze(data, base_dir):
             raise ValueError("invalid call ID")
         seen.add(k)
         diff = []
-        compare(r["before"], r["after"], "", diff, 0)
+        before, after = _arguments(r)
+        compare(before, after, "", diff, 0)
         bad += len(diff)
         out.append(
             {
                 "id": k,
-                "before_digest": digest(r["before"]),
-                "after_digest": digest(r["after"]),
+                "before_digest": digest(before),
+                "after_digest": digest(after),
                 "changes": diff,
             }
         )
@@ -140,7 +180,7 @@ def main(argv=None):
             raise ValueError("input must be JSON object")
         result = analyze(data, ns.input.parent)
         rendered = json.dumps(result, ensure_ascii=True, allow_nan=False, indent=2)
-    except (ValueError, KeyError, TypeError, OverflowError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, OverflowError, OSError, RecursionError) as exc:
         print(f"input error: {exc}", file=sys.stderr)
         return 2
     if ns.json:

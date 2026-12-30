@@ -1,0 +1,15 @@
+{
+  "roundtrips": [
+    {
+      "id": "booking",
+      "before": {
+        "seat": 5,
+        "extra/bag": true
+      },
+      "after": "{\"seat\":5,\"extra/bag\":1}",
+      "json_text": [
+        "after"
+      ]
+    }
+  ]
+}

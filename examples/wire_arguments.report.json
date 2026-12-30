@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "ok": false,
+  "summary": {
+    "roundtrips": 1,
+    "changed_paths": 1
+  },
+  "details": {
+    "roundtrips": [
+      {
+        "id": "booking",
+        "before_digest": "966c48009851a6df3c3d7f433af5df5a1021c671d6bb7e6e049d0d2e1cc28e65",
+        "after_digest": "b860a513f70dc31f225f2abf43efa98ed294fcc4d9a8e0da5c7cb9a1c31723b0",
+        "changes": [
+          {
+            "path": "/extra~1bag",
+            "reason": "type",
+            "before_type": "boolean",
+            "after_type": "integer"
+          }
+        ]
+      }
+    ]
+  }
+}

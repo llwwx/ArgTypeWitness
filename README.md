@@ -12,6 +12,24 @@
 
 </div>
 
+## One minute · Compare a tool call with its wire format
+
+The client sent `{"seat":5,"extra/bag":true}`. A trace stores the response as a JSON string with `"extra/bag":1`. Set `"json_text":["after"]` on that call to expose the changed field.
+
+Run from the checkout with Python 3.11+. No install needed.
+
+```bash
+python argtypewitness.py examples/wire_arguments.json --json
+```
+
+[Input](examples/wire_arguments.json) · [Full report](examples/wire_arguments.report.json) · Exit `1` · `details.roundtrips[0].changes`
+
+```json
+[{"path": "/extra~1bag", "reason": "type", "before_type": "boolean", "after_type": "integer"}]
+```
+
+List `before`, `after`, or both once per roundtrip. Each selected side must be a string containing strict JSON. It is decoded **once** before hashing and comparing. Unselected strings stay literal. Duplicate keys, non-finite numbers and trees deeper than 80 levels are input errors, including in added or removed branches. Paths escape `/` as `~1` and `~` as `~0`.
+
 ## Why ArgTypeWitness?
 
 - A boolean becomes an integer.

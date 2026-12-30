@@ -12,6 +12,24 @@
 
 </div>
 
+## 一分钟上手 · 比较工具参数和传输文本
+
+客户端发送 `{"seat":5,"extra/bag":true}`，日志里回传的 JSON 字符串却包含 `"extra/bag":1`。在本次调用上设置 `"json_text":["after"]` 即可看到发生变化的字段。
+
+在仓库根目录使用 Python 3.11+，无需安装。
+
+```bash
+python argtypewitness.py examples/wire_arguments.json --json
+```
+
+[完整输入](examples/wire_arguments.json) · [完整报告](examples/wire_arguments.report.json) · 退出码 `1` · `details.roundtrips[0].changes`
+
+```json
+[{"path": "/extra~1bag", "reason": "type", "before_type": "boolean", "after_type": "integer"}]
+```
+
+在每条记录中列出 `before`、`after` 或两者，各限一次。指定侧必须是严格的 JSON 文本，计算摘要和比较前只解析一层。未指定侧的字符串按原文比较。重复键、非有限数或超过 80 层的结构均报输入错误，新增和删除的分支也会检查。路径中 `/` 转义为 `~1`，`~` 转义为 `~0`。
+
 ## 为什么用 ArgTypeWitness
 
 - 布尔值变成整数。
