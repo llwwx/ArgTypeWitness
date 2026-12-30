@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="ArgTypeWitness · Find value or type loss during JSON tool-argument round trips." width="100%">
+<img src="assets/banner.svg" alt="ArgTypeWitness · The same booking field returns as an integer instead of a boolean" width="100%">
 
-**Find value or type loss during JSON tool-argument round trips.**
-
-<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
+**Detect a tool argument that changed JSON type in transit, even inside a serialized response.**
 
 **English** · [简体中文](README.zh-CN.md) · [Actions](https://github.com/llwwx/ArgTypeWitness/actions/workflows/ci.yml)
 
 [Quick start](#quick-start) · [Integration](#integration) · [Input and output](#input-and-output) · [CLI reference](#cli-reference) · [Development](#development)
 
 </div>
+
+Python treats the JSON boolean `true` as `True`, which compares equal to `1`. A booking API may interpret a switch as a quantity. Check the **type at the exact path**.
 
 ## One minute · Compare a tool call with its wire format
 
@@ -30,13 +30,17 @@ python argtypewitness.py examples/wire_arguments.json --json
 
 List `before`, `after`, or both once per roundtrip. Each selected side must be a string containing strict JSON. It is decoded **once** before hashing and comparing. Unselected strings stay literal. Duplicate keys, non-finite numbers and trees deeper than 80 levels are input errors, including in added or removed branches. Paths escape `/` as `~1` and `~` as `~0`.
 
+<img src="assets/demo.svg" alt="wire_arguments.json · ArgTypeWitness terminal output and exit 1" width="100%">
+
 ## Why ArgTypeWitness?
 
 - A boolean becomes an integer.
 - A missing key masquerades as null.
 - An array changes order during a round trip.
 
-<img src="assets/concept.svg" alt="Compare clean and flagged examples · changed_paths" width="100%">
+<img src="assets/concept.svg" alt="The same booking field returns as an integer instead of a boolean" width="100%">
+
+Read `/extra~1bag` as one property. The `~1` escape represents the slash in the literal key `extra/bag`. The seat remains unchanged.
 
 ## Quick start
 
@@ -53,8 +57,6 @@ The next command intentionally exits with code 1. Inspect the report to see why 
 ```bash
 argtypewitness examples/flagged.json
 ```
-
-<img src="assets/demo.svg" alt="ArgTypeWitness terminal output for both fixtures, exit codes 0 and 1" width="100%">
 
 ## How it works
 
@@ -139,6 +141,8 @@ Remove secrets before comparing. Values drawn from small sets can be guessed by 
 Paths use [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html) escaping. In a key, `~` becomes `~0` and `/` becomes `~1`. The comparison reports typed differences without applying JSON Patch operations.
 
 ## Development
+
+<img src="assets/badges.svg" alt="Python 3.11+, no dependencies, v0.1.0, Ruff 0.17.8, 0BSD" height="22">
 
 The [workflow](.github/workflows/ci.yml) checks Python 3.11 and 3.12 on Linux, Windows and macOS. In a fresh environment, run these commands from the repository root in Bash.
 

@@ -1,16 +1,16 @@
 <div align="center">
 
-<img src="assets/banner.zh-CN.svg" alt="ArgTypeWitness · JSON 工具入参往返序列化类型和值变化定位" width="100%">
+<img src="assets/banner.zh-CN.svg" alt="ArgTypeWitness · 同一订座字段从布尔值变成整数" width="100%">
 
-**JSON 工具入参往返序列化类型和值变化定位**
-
-<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
+**识别传输途中改变 JSON 类型的工具参数，支持对序列化响应解开一层后比较。**
 
 [English](README.md) · **简体中文** · [持续集成](https://github.com/llwwx/ArgTypeWitness/actions/workflows/ci.yml)
 
 [快速开始](#快速开始) · [集成示例](#集成示例) · [输入与输出](#输入与输出) · [命令行参考](#命令行参考) · [开发验证](#开发验证)
 
 </div>
+
+JSON 的布尔值 `true` 在 Python 中解析为 `True`，和 `1` 比较相等。订座接口却可能把开关误作数量。请核对**具体字段的类型**。
 
 ## 一分钟上手 · 比较工具参数和传输文本
 
@@ -30,13 +30,17 @@ python argtypewitness.py examples/wire_arguments.json --json
 
 在每条记录中列出 `before`、`after` 或两者，各限一次。指定侧必须是严格的 JSON 文本，计算摘要和比较前只解析一层。未指定侧的字符串按原文比较。重复键、非有限数或超过 80 层的结构均报输入错误，新增和删除的分支也会检查。路径中 `/` 转义为 `~1`，`~` 转义为 `~0`。
 
+<img src="assets/demo.zh-CN.svg" alt="wire_arguments.json 的终端结果及退出码 1" width="100%">
+
 ## 为什么用 ArgTypeWitness
 
 - 布尔值变成整数。
 - 字段缺失被误作空值。
 - 数组顺序在传输中改变。
 
-<img src="assets/concept.zh-CN.svg" alt="通过与复核样例的字段对照 · changed_paths" width="100%">
+<img src="assets/concept.zh-CN.svg" alt="同一订座字段从布尔值变成整数" width="100%">
+
+路径 `/extra~1bag` 指向同一个属性。`~1` 表示键名 `extra/bag` 中的斜线。座位号没有改变。
 
 ## 快速开始
 
@@ -53,8 +57,6 @@ argtypewitness examples/clean.json --json
 ```bash
 argtypewitness examples/flagged.json
 ```
-
-<img src="assets/demo.zh-CN.svg" alt="ArgTypeWitness 两组示例的终端输出及退出码 0 和 1" width="100%">
 
 ## 工作原理
 
@@ -139,6 +141,8 @@ argtypewitness [-h] [--version] [--json] input
 路径按 [RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html) 转义。键名中的 `~` 写作 `~0`，`/` 写作 `~1`。工具报告往返过程中的类型和值差异，不执行 JSON Patch 操作。
 
 ## 开发验证
+
+<img src="assets/badges.zh-CN.svg" alt="Python 3.11+，零运行依赖，版本 0.1.0，Ruff 0.17.8，0BSD" height="22">
 
 仓库的[工作流](.github/workflows/ci.yml)覆盖 Linux、Windows、macOS 和 Python 3.11、3.12。可在干净的环境中从仓库根目录用 Bash 复核。
 
